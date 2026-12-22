@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="매일 하나씩 만나는 영어 명언과 한글 해석">
+<meta name="theme-color" content="#f8f1e4">
+<title>오늘의 한마디</title>
+<style>
+  :root {
+    --bg: #f8f1e4;
+    --card: #fffcf6;
+    --line: #e8dcc7;
+    --ink: #40352b;
+    --soft: #766552;
+    --accent: #8a5a3c;
+    --accent-dark: #734930;
+    --serif: Georgia, "Nanum Myeongjo", "AppleMyungjo", "Noto Serif KR", "Batang", serif;
+    --sans: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 620px;
+    padding: 52px 52px 44px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 18px 50px rgba(120, 90, 55, .12);
+    text-align: center;
+  }
+
+  h1 {
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    font-weight: 600;
+  }
+
+  .date {
+    display: block;
+    margin-top: 8px;
+    color: var(--soft);
+    font-size: .95rem;
+  }
+
+  /* 명언 길이가 달라도 버튼 위치가 크게 움직이지 않도록 높이를 확보 */
+  .quote {
+    min-height: 290px;
+    margin: 28px 0;
+    padding: 28px 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .quote.fade { animation: fade .5s ease; }
+  @keyframes fade { from { opacity: 0; } }
+
+  .en {
+    font-family: var(--serif);
+    font-size: 1.6rem;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+
+  .ko {
+    margin-top: 20px;
+    color: var(--soft);
+    font-size: 1.05rem;
+    line-height: 1.75;
+    text-wrap: balance;
+  }
+
+  .author {
+    margin-top: 20px;
+    color: var(--accent);
+    font-size: .92rem;
+  }
+
+  .buttons { display: flex; gap: 12px; }
+
+  button {
+    flex: 1;
+    min-height: 50px;
+    padding: 12px 16px;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--accent);
+    font: 600 1rem var(--sans);
+    cursor: pointer;
+    transition: background-color .2s, color .2s;
+  }
+
+  button:hover { background: #f5eadb; }
+  button.primary { background: var(--accent); color: #fffcf6; }
+  button.primary:hover { background: var(--accent-dark); }
+  button:focus-visible { outline: 3px solid #d3a583; outline-offset: 2px; }
+
+  .status {
+    min-height: 1.5em;
+    margin-top: 16px;
+    color: var(--soft);
+    font-size: .9rem;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 520px) {
+    .card { padding: 36px 22px 26px; }
+    .quote { min-height: 320px; margin: 22px 0; padding: 22px 0; }
+    .en { font-size: 1.35rem; }
+    .ko { font-size: 1rem; }
+    .buttons { flex-direction: column; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .quote.fade { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>오늘의 한마디</h1>
+  <time class="date" id="date"></time>
+
+  <figure class="quote" id="quote" aria-live="polite">
+    <blockquote>
+      <p class="en" id="en" lang="en"></p>
+      <p class="ko" id="ko"></p>
+    </blockquote>
+    <figcaption class="author" id="author"></figcaption>
+  </figure>
+
+  <div class="buttons">
+    <button type="button" class="primary" id="next">다른 명언 보기</button>
+    <button type="button" id="copy">명언 복사하기</button>
+  </div>
+  <p class="status" id="status" role="status"></p>
+  <noscript>이 페이지를 보려면 JavaScript를 켜 주세요.</noscript>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // 명언 30개: en 영어 원문(또는 영역), ko 한글 해석, by 인물·출처
+  const QUOTES = [
+    { en: "The only thing we have to fear is fear itself.", ko: "우리가 두려워해야 할 것은 오직 두려움 그 자체입니다.", by: "프랭클린 D. 루스벨트" },
+    { en: "Hope is the thing with feathers that perches in the soul.", ko: "희망은 영혼에 내려앉는, 깃털 달린 것입니다.", by: "에밀리 디킨슨" },
+    { en: "If winter comes, can spring be far behind?", ko: "겨울이 오면 봄이 어찌 멀겠는가?", by: "퍼시 비시 셸리, 「서풍에 부치는 노래」" },
+    { en: "A thing of beauty is a joy for ever.", ko: "아름다운 것은 영원한 기쁨입니다.", by: "존 키츠, 「엔디미온」" },
+    { en: "To thine own self be true.", ko: "너 자신에게 진실하라.", by: "윌리엄 셰익스피어, 『햄릿』" },
+    { en: "A journey of a thousand miles begins with a single step.", ko: "천 리 길도 한 걸음부터 시작됩니다.", by: "노자, 『도덕경』" },
+    { en: "No act of kindness, no matter how small, is ever wasted.", ko: "아무리 작은 친절도 결코 헛되지 않습니다.", by: "이솝, 「사자와 생쥐」" },
+    { en: "Not all those who wander are lost.", ko: "헤매는 사람이 모두 길을 잃은 것은 아닙니다.", by: "J. R. R. 톨킨, 『반지의 제왕』" },
+    { en: "It is only with the heart that one can see rightly; what is essential is invisible to the eye.", ko: "오직 마음으로 보아야 제대로 볼 수 있어. 정말 중요한 것은 눈에 보이지 않아.", by: "앙투안 드 생텍쥐페리, 『어린 왕자』" },
+    { en: "I'm not afraid of storms, for I'm learning how to sail my ship.", ko: "나는 폭풍이 두렵지 않아요. 내 배를 모는 법을 배우고 있으니까요.", by: "루이자 메이 올컷, 『작은 아씨들』" },
+    { en: "If you have built castles in the air, your work need not be lost; that is where they should be. Now put the foundations under them.", ko: "공중에 성을 쌓았다 해도 헛수고는 아닙니다. 성은 본래 그곳에 있어야 하니, 이제 그 아래에 기초를 놓으세요.", by: "헨리 데이비드 소로, 『월든』" },
+    { en: "Nothing great was ever achieved without enthusiasm.", ko: "열정 없이 이루어진 위대한 일은 없습니다.", by: "랠프 월도 에머슨" },
+    { en: "How wonderful it is that nobody need wait a single moment before starting to improve the world.", ko: "세상을 더 좋게 만드는 일을 시작하는 데 단 한 순간도 기다릴 필요가 없다니, 얼마나 멋진 일인가요.", by: "안네 프랑크" },
+    { en: "Darkness cannot drive out darkness; only light can do that.", ko: "어둠으로 어둠을 몰아낼 수는 없습니다. 오직 빛만이 할 수 있습니다.", by: "마틴 루서 킹 주니어" },
+    { en: "I learned that courage was not the absence of fear, but the triumph over it.", ko: "나는 용기란 두려움이 없는 것이 아니라 두려움을 이겨내는 것임을 배웠습니다.", by: "넬슨 만델라" },
+    { en: "Although the world is full of suffering, it is full also of the overcoming of it.", ko: "세상은 고통으로 가득하지만, 그것을 이겨내는 일로도 가득합니다.", by: "헬렌 켈러" },
+    { en: "The important thing is not to stop questioning.", ko: "중요한 것은 질문을 멈추지 않는 것입니다.", by: "알베르트 아인슈타인" },
+    { en: "Genius is one percent inspiration and ninety-nine percent perspiration.", ko: "천재는 1퍼센트의 영감과 99퍼센트의 땀으로 이루어집니다.", by: "토머스 에디슨" },
+    { en: "If I have seen further, it is by standing on the shoulders of giants.", ko: "내가 더 멀리 보았다면, 그것은 거인들의 어깨 위에 서 있었기 때문입니다.", by: "아이작 뉴턴" },
+    { en: "The unexamined life is not worth living.", ko: "성찰하지 않는 삶은 살 가치가 없습니다.", by: "소크라테스, 플라톤 『변론』" },
+    { en: "Chance favors only the prepared mind.", ko: "기회는 준비된 사람에게만 찾아옵니다.", by: "루이 파스퇴르" },
+    { en: "Life can only be understood backwards; but it must be lived forwards.", ko: "삶은 뒤돌아볼 때 비로소 이해되지만, 앞을 향해 살아가야 합니다.", by: "쇠렌 키르케고르" },
+    { en: "First say to yourself what you would be; and then do what you have to do.", ko: "먼저 어떤 사람이 되고 싶은지 스스로에게 말하고, 그다음 해야 할 일을 하세요.", by: "에픽테토스" },
+    { en: "The soul becomes dyed with the color of its thoughts.", ko: "영혼은 그 생각의 빛깔로 물듭니다.", by: "마르쿠스 아우렐리우스, 『명상록』" },
+    { en: "We suffer more often in imagination than in reality.", ko: "우리는 현실보다 상상 속에서 더 자주 고통받습니다.", by: "세네카" },
+    { en: "To see a world in a grain of sand, and a heaven in a wild flower.", ko: "한 알의 모래에서 세계를 보고, 한 송이 들꽃에서 천국을 본다.", by: "윌리엄 블레이크, 「순수의 전조」" },
+    { en: "Isn't it nice to think that tomorrow is a new day with no mistakes in it yet?", ko: "내일은 아직 아무 실수도 하지 않은 새로운 날이라고 생각하면 기분 좋지 않나요?", by: "루시 모드 몽고메리, 『빨간 머리 앤』" },
+    { en: "To strive, to seek, to find, and not to yield.", ko: "분투하고, 추구하고, 발견하며, 결코 굴하지 않으리라.", by: "앨프리드 테니슨, 「율리시스」" },
+    { en: "Well done is better than well said.", ko: "훌륭한 실천이 훌륭한 말보다 낫습니다.", by: "벤저민 프랭클린" },
+    { en: "The world breaks everyone and afterward many are strong at the broken places.", ko: "세상은 모든 사람을 부러뜨리지만, 많은 이들이 그 부러진 자리에서 더 강해집니다.", by: "어니스트 헤밍웨이, 『무기여 잘 있거라』" }
+  ];
+
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+  const WEEKDAYS = "일월화수목금토";
+  const $ = (id) => document.getElementById(id);
+
+  let shownDay = null;   // 화면에 표시 중인 한국 날짜(일 번호)
+  let current = 0;       // 화면에 표시 중인 명언 번호
+  let deck = [];         // 아직 보지 않은 명언 번호(섞인 순서)
+  let statusTimer;
+
+  // 접속 기기의 시간대와 관계없이 한국 날짜를 일 번호로 계산
+  const koreanDay = () => Math.floor((Date.now() + KST_OFFSET_MS) / DAY_MS);
+
+  function setStatus(message) {
+    clearTimeout(statusTimer);
+    $("status").textContent = message;
+    if (message) statusTimer = setTimeout(() => setStatus(""), 2500);
+  }
+
+  function showQuote(index) {
+    current = index;
+    const quote = QUOTES[index];
+    $("en").textContent = quote.en;
+    $("ko").textContent = quote.ko;
+    $("author").textContent = "— " + quote.by;
+    setStatus("");
+
+    const box = $("quote");
+    box.classList.remove("fade");
+    void box.offsetWidth; // 애니메이션 재시작
+    box.classList.add("fade");
+  }
+
+  // 한국 날짜가 바뀌었을 때만 날짜와 오늘의 명언을 갱신
+  function refreshDay() {
+    const day = koreanDay();
+    if (day === shownDay) return;
+    shownDay = day;
+
+    const d = new Date(day * DAY_MS);
+    $("date").dateTime = d.toISOString().slice(0, 10);
+    $("date").textContent =
+      `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${WEEKDAYS[d.getUTCDay()]}요일`;
+    deck = [];
+    showQuote(day % QUOTES.length);
+  }
+
+  // 30개를 모두 볼 때까지 같은 명언이 반복되지 않도록 섞어서 하나씩 꺼냄
+  function showAnother() {
+    if (deck.length === 0) {
+      deck = QUOTES.map((_, i) => i).filter((i) => i !== current);
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+    }
+    showQuote(deck.pop());
+  }
+
+  // Clipboard API를 쓸 수 없는 환경(구형 브라우저, http 등)을 위한 대체 방법
+  function legacyCopy(text) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.readOnly = true;
+    area.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+    document.body.appendChild(area);
+    area.select();
+    area.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { /* 실패로 처리 */ }
+    area.remove();
+    $("copy").focus();
+    return ok;
+  }
+
+  async function copyQuote() {
+    const quote = QUOTES[current];
+    const text = `${quote.en}\n${quote.ko}\n— ${quote.by}`;
+    let ok;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch (e) {
+      ok = legacyCopy(text);
+    }
+    setStatus(ok ? "명언을 복사했어요." : "복사하지 못했어요. 문장을 직접 선택해 복사해 주세요.");
+  }
+
+  $("next").addEventListener("click", showAnother);
+  $("copy").addEventListener("click", copyQuote);
+
+  // 페이지를 켜 둔 채 자정이 지나거나, 다른 탭에서 돌아와도 자동으로 갱신
+  refreshDay();
+  setInterval(refreshDay, 1000);
+  document.addEventListener("visibilitychange", refreshDay);
+})();
+</script>
+</body>
+</html>
